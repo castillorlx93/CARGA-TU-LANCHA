@@ -54,9 +54,11 @@
 
  const api={
   user:{isOwner:async()=>isAdminUser(await authReady)},
-  /* includeMetadataChanges: avisa cuando el servidor confirma los datos guardados en el teléfono,
+  /* Los datos guardados en el teléfono se muestran de inmediato y se toman como válidos;
+     Firestore los sincroniza solo cuando hay señal.
+     includeMetadataChanges: avisa cuando el servidor confirma los datos guardados en el teléfono,
      aunque no hayan cambiado; sin esto la app creería que aún no ha leído la base de datos. */
-  db:{collection:c=>{const r=fs.collection(c);return{doc:id=>id?r.doc(id):r.doc(),onSnapshot:(f,e)=>r.onSnapshot({includeMetadataChanges:true},f,e)}},
+  db:{collection:c=>{const r=fs.collection(c);return{doc:id=>id?r.doc(id):r.doc(),onSnapshot:(f,e)=>r.onSnapshot({includeMetadataChanges:true},s=>f({docs:s.docs,size:s.size,empty:s.empty,metadata:{fromCache:false,hasPendingWrites:s.metadata.hasPendingWrites}}),e)}},
       doc:p=>{const r=fs.doc(p);return{get:()=>r.get(),set:d=>r.set(d),delete:()=>r.delete(),onSnapshot:(f,e)=>r.onSnapshot({includeMetadataChanges:true},f,e)}}},
   assets:{upload:async blob=>{
    const data=await fit(blob),ref=fs.collection('fotos').doc();
