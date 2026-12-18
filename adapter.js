@@ -54,7 +54,10 @@
 
  const api={
   user:{isOwner:async()=>isAdminUser(await authReady)},
-  db:{collection:c=>fs.collection(c),doc:p=>fs.doc(p)},
+  /* includeMetadataChanges: avisa cuando el servidor confirma los datos guardados en el teléfono,
+     aunque no hayan cambiado; sin esto la app creería que aún no ha leído la base de datos. */
+  db:{collection:c=>{const r=fs.collection(c);return{doc:id=>id?r.doc(id):r.doc(),onSnapshot:(f,e)=>r.onSnapshot({includeMetadataChanges:true},f,e)}},
+      doc:p=>{const r=fs.doc(p);return{get:()=>r.get(),set:d=>r.set(d),delete:()=>r.delete(),onSnapshot:(f,e)=>r.onSnapshot({includeMetadataChanges:true},f,e)}}},
   assets:{upload:async blob=>{
    const data=await fit(blob),ref=fs.collection('fotos').doc();
    await ref.set({data,t:new Date().toISOString()});
