@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carga Lancha</title>
+<meta name="claude:search" content="Aplicación web liviana de logística para llevar la trazabilidad de carga transportada en lanchas. Se registran proveedores, embarcaciones, viajes y guías de transporte con sus documentos, se mueve cada guía por sus estados y se ven los totales de carga por lancha, viaje y proveedor. Tiene la forma de un sistema de gestión de envíos o manifiesto de carga, con una línea de estados al estilo de un mapa de metro.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mut:light-dark(#5b6470,#9aa4b2);--line:light-dark(#e2e5ea,#2a313b);--card:light-dark(#f4f6f9,#161b22);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a;--teal:#0097a7;--grey:#8a8f98}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button,.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.del{border-color:var(--red);color:var(--red)}
+.del.sure{background:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{background:var(--blue);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:16px;padding:16px 0 8px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;margin-right:auto}
+.logo svg{flex:none}
+header .pri{background:#fff;color:var(--blue);border-color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 16px}
+nav a{flex:1 1 auto;min-width:max-content;text-align:center;color:#fff;text-decoration:none;padding:10px 14px;font-weight:700;font-size:15px;border:2px solid rgb(255 255 255/.55);border-radius:12px;background:rgb(255 255 255/.1);white-space:nowrap}
+nav a:hover{background:rgb(255 255 255/.22)}
+nav a.on{background:#fff;color:var(--blue);border-color:#fff}
+body.boot nav,body.boot main,body.boot #bNew{visibility:hidden}
+body:not(.adm) .adm-only{display:none!important}body.adm .mar-only{display:none!important}
+#who{font-size:13px;font-weight:600;background:rgb(255 255 255/.18);padding:4px 10px;border-radius:999px}
+.big{min-height:56px;font-size:18px;padding:12px 26px}
+.lcard{border:2px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+.lcard .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.lcard .hd b{font-size:20px;font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--card);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.chip.ok{background:var(--green)}.chip.pend{background:var(--amber);color:#111}
+.phbox{display:grid;gap:8px;justify-items:start;margin-top:4px;cursor:pointer}.phbox img{max-width:100%;max-height:220px;border-radius:10px;border:2px solid var(--line)}
+.thumbs img{width:96px;height:96px;object-fit:cover;border-radius:8px;display:block}
+.glist{list-style:none;padding:0;margin:0;display:grid;gap:8px}.gi{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer}.gi:hover{border-color:var(--blue)}.gi .r{display:grid;justify-items:end;gap:4px;text-align:right;flex:none}.gi .gn{font-size:18px}
+[hidden]{display:none!important}
+#tabMar,#tabAdm{justify-content:center}
+body.inlogin nav,body.inlogin #who,body.inlogin #bOut{display:none!important}
+#bOut{min-height:36px;padding:4px 14px;font-size:14px;border-color:#fff;color:#fff}
+.login{max-width:420px;margin:20px auto;border:2px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:14px}.login label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.big2{font-size:clamp(34px,8vw,52px);font-weight:800;line-height:1}
+#st{display:none;padding:10px 20px;background:var(--amber);color:#111;font-weight:600;text-align:center}
+#st.show{display:block}
+main{padding:28px 0 60px}
+h1{font-size:clamp(28px,4.5vw,44px);line-height:1.08;font-weight:800;margin:0 0 6px}
+h2{font-size:24px;line-height:1.15;margin:0;font-weight:800}
+h3{font-size:18px;margin:26px 0 10px;font-weight:800}
+.mut{color:var(--mut)}
+.sub{margin:0 0 22px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;background:var(--line);border:2px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:30px}
+.kpi{background:var(--bg);padding:16px 18px}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.kpi span{color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.bars{display:grid;gap:12px}
+.bar .lab{display:flex;justify-content:space-between;gap:10px;font-size:15px;flex-wrap:wrap}
+.bar .lab b{font-weight:800}
+.track{height:14px;background:var(--card);border-radius:999px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:var(--blue);border-radius:999px}
+.fill.over{background:var(--red)}
+.tool{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.tool label{display:grid;gap:2px;font-size:13px;color:var(--mut);flex:1 1 150px}
+.tool .grow{flex:3 1 240px}
+.tool .acts{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr[data-id]{cursor:pointer}
+tbody tr[data-id]:hover{background:var(--card)}
+tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:var(--grey);white-space:nowrap}
+.c-Embarcada,.c-Cargando{background:var(--amber);color:#111}
+.c-En-tránsito{background:var(--blue)}
+.c-En-destino,.c-Arribado{background:var(--teal)}
+.c-Entregada{background:var(--green)}
+.c-Aprobada{background:var(--blue)}.c-Enviada-al-cliente{background:var(--teal)}
+.tlist{list-style:none;padding:0;margin:0;display:grid;gap:8px;max-width:560px}.tlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 8px 8px 16px;border:2px solid var(--line);border-radius:12px}
+.c-Novedad{background:var(--red)}
+.c-Programado,.c-Recibida{background:var(--grey)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.card{border:2px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;background:var(--bg);text-align:left;display:grid;gap:8px;white-space:normal;font-weight:400;border-radius:14px}
+.card:hover{border-color:var(--blue)}
+.card .hd{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.card .hd b{font-size:20px;font-weight:800}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.stats b{color:var(--ink);font-size:16px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--mut)}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:14px;padding-bottom:18px;position:relative}
+.steps li::before{content:'';position:absolute;left:14px;top:30px;bottom:0;width:6px;background:var(--blue)}
+.steps li:last-child::before{display:none}
+.steps i{width:34px;height:34px;border-radius:50%;border:6px solid var(--blue);background:var(--bg);font-style:normal}
+.steps li.ok i{background:var(--blue)}
+.steps b{display:block}
+.metro{list-style:none;display:flex;padding:0;margin:18px 0 8px}
+.metro li{flex:1;position:relative;padding-top:30px;text-align:center;font-size:13px;line-height:1.25}
+.metro li::before{content:'';position:absolute;top:9px;left:0;right:0;height:6px;background:var(--line)}
+.metro li:first-child::before{left:50%}.metro li:last-child::before{right:50%}
+.metro li.done::before{background:var(--blue)}
+.metro li.half::before{background:linear-gradient(90deg,var(--blue) 50%,var(--line) 50%)}
+.metro i{position:absolute;top:0;left:50%;translate:-50% 0;width:24px;height:24px;border-radius:50%;background:var(--bg);border:6px solid var(--line)}
+.metro .done i,.metro .half i{border-color:var(--blue)}
+.metro .half i{background:var(--blue)}
+.metro small{display:block;color:var(--mut);font-size:12px}
+.metro b{font-weight:700}
+dialog{border:0;border-radius:18px;padding:0;width:min(760px,100% - 20px);max-height:calc(100% - 20px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(10 20 40/.55)}
+.dlg{padding:22px}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:16px}
+.grid label{display:grid;gap:3px;font-size:14px;font-weight:600}
+.grid .wide{grid-column:1/-1}
+.grid em{font-style:normal;color:var(--red)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:16px;border-top:2px solid var(--line)}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 18px;margin:14px 0 0}
+.info div{display:grid}
+.info dt{font-size:13px;color:var(--mut)}
+.info dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.info .wide{grid-column:1/-1}
+.files{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}
+.files li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--card);border-radius:10px;flex-wrap:wrap}
+.files a{color:var(--blue);font-weight:700;overflow-wrap:anywhere}
+.files button{min-height:36px;padding:4px 12px;font-size:14px}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.hist li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.hist .t{color:var(--mut);font-size:13px;grid-column:2}
+.move{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.move input{flex:1 1 220px}
+.alert{background:var(--red);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100% - 30px);text-align:center}
+#toast.show{opacity:1}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){.wrap{padding:0 14px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.stack tfoot td::before{content:none}.stack tfoot td{padding-inline-start:0}.metro li{font-size:11px}.dlg{padding:16px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="boot">
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="logo"><svg width="38" height="26" viewBox="0 0 38 26" aria-hidden="true"><path d="M2 14h34l-5 9H8z" fill="#fff"/><rect x="9" y="5" width="8" height="8" fill="#ffb400"/><rect x="18" y="2" width="8" height="11" fill="#fff" opacity=".8"/><rect x="27" y="8" width="6" height="5" fill="#00a05a"/></svg>Carga Lancha</div>
+   <span id="who"></span><button type="button" id="bOut">Salir</button><button class="pri adm-only" id="bNew" type="button">+ Nueva guía</button>
+  </div>
+  <nav id="nav">
+   <a href="#recibir" data-v="recibir" class="mar-only">Nueva guía</a>
+   <a href="#reporte" data-v="reporte" class="mar-only">Reporte de guías</a>
+   <a href="#entregas" data-v="entregas" class="mar-only">Entregas</a>
+   <a href="#panel" data-v="panel" class="adm-only">Aprobación</a>
+   <a href="#guias" data-v="guias" class="adm-only">Guías</a>
+   <a href="#lanchas" data-v="lanchas" class="adm-only">Lanchas</a>
+   <a href="#proveedores" data-v="proveedores" class="adm-only">Clientes</a>
+   <a href="#marineros" data-v="marineros" class="adm-only">Marineros</a>
+   <a href="#tipos" data-v="tipos" class="adm-only">Tipos de carga</a>
+   <a href="#acceso" data-v="acceso" class="adm-only">Ajustes</a>
+  </nav>
+ </div>
+</header>
+<div id="st" role="status">Conectando con la base de datos…</div>
+<main class="wrap">
+ <section id="v-login" hidden>
+  <div class="login" style="padding:6px;gap:6px;grid-template-columns:1fr 1fr;margin-bottom:0"><button type="button" class="pri" id="tabMar">Marinero</button><button type="button" id="tabAdm">Administrador</button></div>
+  <form id="frmAdm" class="login" hidden>
+   <h2>Ingreso de administrador</h2>
+   <label>Correo<input id="adUser" type="email" autocomplete="username" autocapitalize="none"></label>
+   <label>Contraseña<input id="adPass" type="password" autocomplete="current-password"></label>
+   <button class="pri big" type="submit">Entrar</button>
+   <p class="note" style="margin:0" id="adNote"></p>
+  </form>
+  <form id="frmLogin" class="login">
+   <h2>Ingreso de marinero</h2>
+   <label>Marinero<select id="lgSel"></select></label>
+   <label>Clave<input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+   <button class="pri big" type="submit">Entrar</button>
+   <p class="note" style="margin:0">Si no apareces o no tienes clave, pídesela al administrador.</p>
+  </form>
+ </section>
+
+ <section id="v-entregas" hidden>
+  <h1>Entregas</h1>
+  <p class="sub">Guías aprobadas por el administrador, listas para entregar en el destino. Toca una para registrar a quién se entregó.</p>
+  <div class="tool"><label>Lancha<select id="eLan"></select></label><label>Entregadas en<select id="ePer"><option value="hoy">Hoy</option><option value="semana" selected>Últimos 7 días</option><option value="mes">Este mes</option><option value="todo">Todo</option></select></label></div>
+  <div id="eBody"></div>
+ </section>
+
+ <section id="v-reporte" hidden>
+  <h1>Reporte de guías</h1>
+  <p class="sub">Cuánto peso lleva cargado tu lancha.</p>
+  <div class="tool"><label>Lancha<select id="rLan"></select></label><label>Periodo<select id="rPer"><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes">Este mes</option><option value="todo">Todo</option></select></label></div>
+  <div id="repBody"></div>
+ </section>
+
+ <section id="v-recibir" hidden>
+  <h1>Nueva guía</h1>
+  <p class="sub">Elige la lancha y el cliente, anota el detalle de la carga y el peso, y toma la foto de la guía.</p>
+  <button type="button" class="pri big" data-new="guias">+ Registrar guía</button>
+  <div id="rBody"></div>
+ </section>
+
+ <section id="v-panel" hidden>
+  <h1 id="pTitle">Aprobación de guías</h1>
+  <p class="sub" id="pSub">Carga recibida por los marineros, totalizada por lancha.</p>
+  <div class="tool"><label>Periodo<select id="fPer"><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes">Este mes</option><option value="todo">Todo</option></select></label></div>
+  <div id="pBody"></div>
+ </section>
+
+ <section id="v-guias" hidden>
+  <h1>Guías de transporte</h1>
+  <p class="sub">Archivo de guías por proveedor y lancha. Toca una guía para ver su trazabilidad y documentos.</p>
+  <div class="tool">
+   <label class="grow">Buscar<input id="fQ" type="search" placeholder="N° de guía, bodega, tipo de carga, destinatario…"></label>
+   <label>Cliente<select id="fProv"></select></label>
+   <label>Lancha<select id="fLan"></select></label>
+   <label>Estado<select id="fEst"></select></label>
+   <label>Desde<input id="fDes" type="date"></label>
+   <label>Hasta<input id="fHas" type="date"></label>
+   <div class="acts"><button type="button" id="bCsv">Exportar CSV</button></div>
+  </div>
+  <div id="gBody"></div>
+ </section>
+
+ <section id="v-viajes" hidden>
+  <h1>Viajes por lancha</h1>
+  <p class="sub">Cada viaje agrupa las guías embarcadas y totaliza su carga frente a la capacidad de la lancha.</p>
+  <div class="tool">
+   <label>Estado<select id="fVEst"></select></label>
+   <label>Lancha<select id="fVLan"></select></label>
+   <div class="acts"><button type="button" class="pri" data-new="viajes">+ Nuevo viaje</button></div>
+  </div>
+  <div id="vBody"></div>
+ </section>
+
+ <section id="v-lanchas" hidden>
+  <h1>Lanchas</h1>
+  <p class="sub">Embarcaciones y la carga que han movido en el periodo elegido.</p>
+  <div class="tool">
+   <label>Mes<input id="lMes" type="month"></label>
+   <label>Desde<input id="lDes" type="date"></label>
+   <label>Hasta<input id="lHas" type="date"></label>
+   <div class="acts"><button type="button" id="lTodo">Todo</button><button type="button" class="pri" data-new="lanchas">+ Nueva lancha</button></div>
+  </div>
+  <p class="sub" id="lPerTxt"></p>
+  <div id="lBody"></div>
+ </section>
+
+ <section id="v-marineros" hidden>
+  <h1>Marineros</h1>
+  <p class="sub">Quienes reciben la carga. Solo los marineros activos aparecen en el formulario de la guía.</p>
+  <div class="tool"><div class="acts"><button type="button" class="pri" data-new="marineros">+ Nuevo marinero</button></div></div>
+  <div id="mBody"></div>
+ </section>
+
+ <section id="v-acceso" hidden>
+  <h1>Acceso del administrador</h1>
+  <p class="sub" id="acSub">Usuario y contraseña con los que entras como administrador.</p>
+  <form id="frmAcc" class="login" style="margin:0">
+   <label>Correo<input id="acUser" type="email" autocomplete="username" readonly></label>
+   <label>Nueva contraseña<input id="acPass" type="password" autocomplete="new-password"></label>
+   <label>Repite la contraseña<input id="acPass2" type="password" autocomplete="new-password"></label>
+   <button class="pri" type="submit">Cambiar contraseña</button>
+   <p class="note" style="margin:0">Mínimo 6 caracteres. Para cambiar el correo, hazlo en la consola de Firebase (Authentication).</p>
+  </form>
+  <h1 style="margin-top:34px">Consecutivo de guías</h1>
+  <p class="sub" id="csSub"></p>
+  <form id="frmCons" class="login" style="margin:0">
+   <label>Reiniciar: la próxima guía será el número<input id="csNum" type="number" min="1" step="1" inputmode="numeric"></label>
+   <label>Cantidad de dígitos<select id="csDig"><option value="3">3 (001)</option><option value="4" selected>4 (0001)</option><option value="5">5 (00001)</option><option value="6">6 (000001)</option></select></label>
+   <button class="pri" type="submit">Guardar consecutivo</button>
+   <p class="note" style="margin:0">El número se asigna solo al registrar cada guía. Al reiniciar empieza una serie nueva: las guías anteriores conservan su número.</p>
+  </form>
+ </section>
+
+ <section id="v-tipos" hidden>
+  <h1>Tipos de carga</h1>
+  <p class="sub">La lista que el marinero ve al anotar el detalle de carga. Solo tú puedes agregar o quitar tipos.</p>
+  <form id="frmTipo" class="tool"><label class="grow">Nuevo tipo<input id="nTipo" placeholder="Ej.: ESTIBAS" autocomplete="off"></label><div class="acts"><button class="pri" type="submit">Agregar</button></div></form>
+  <div id="tBody"></div>
+ </section>
+
+ <section id="v-proveedores" hidden>
+  <h1>Clientes y proveedores</h1>
+  <p class="sub">Quién envía la carga y cuánto ha despachado.</p>
+  <div class="tool"><div class="acts"><button type="button" class="pri" data-new="proveedores">+ Nuevo cliente</button></div></div>
+  <div id="prBody"></div>
+ </section>
+</main>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="adapter.js"></script>
+<script>
+{
+const COLS=['proveedores','lanchas','viajes','guias','marineros','remitentes'];
+const S={proveedores:{},lanchas:{},viajes:{},guias:{},marineros:{},remitentes:{}};
+const loaded={};
+let CONS=null,owner=false,ADM=null,admLoaded=false,admSes=null,TIPOSDB=null,isAdm=false,waiting=true,db=null,assets=null,dl=null,ready=false,readOnly=false,view='panel',restore=null,openDetail=null;
+const ESTG=['Recibida','Aprobada','Enviada al cliente','Entregada'];
+const ESTV=['Programado','Cargando','En tránsito','Arribado'];
+const TIPOS=['CAJAS','HUACALES','BULTOS','VARIOS','LÍOS','CANECAS','HIERRO','LÁMINAS','BANDEJA PINTURA'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>+v||0;
+const fmt=(n,d=0)=>num(n).toLocaleString('es',{maximumFractionDigits:d,minimumFractionDigits:d});
+const money=n=>'$ '+fmt(n,0);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const stamp=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fdate=s=>{if(!s)return '';const [y,m,d]=String(s).slice(0,10).split('-');return d?`${d}/${m}/${y}`+(String(s).length>10?' '+String(s).slice(11):''):String(s)};
+const chip=e=>`<span class="chip c-${esc(String(e||'').replace(/ /g,'-'))}">${esc(e||'—')}</span>`;
+const list=c=>Object.entries(S[c]).map(([id,o])=>({id,...o}));
+const name=(c,id)=>S[c][id]?.nombre||'';
+const vLan=v=>S.lanchas[v?.lanchaId];
+const gViaje=g=>S.viajes[g.viajeId];
+const gLanId=g=>g.lanchaId||gViaje(g)?.lanchaId||'';
+const carga=g=>(g.lineas||[]).filter(l=>l.tipo||l.cant).map(l=>`${fmt(l.cant)} ${l.tipo}`).join(', ');
+const distinct=k=>[...new Set(list('guias').map(g=>String(g[k]||'').trim()).filter(Boolean))].sort();
+const fmtN=n=>String(n).padStart(+(CONS?.digitos||4),'0');
+const inSerie=g=>!CONS||String(g.creado||'')>=String(CONS.desde||'');
+const nextNum=()=>{if(CONS&&CONS.siguiente){let n=parseInt(CONS.siguiente,10)||1;const used=new Set(list('guias').filter(inSerie).map(g=>String(g.numero)));while(used.has(fmtN(n)))n++;return fmtN(n)}const m=Math.max(0,...list('guias').map(g=>parseInt(String(g.numero).replace(/\D/g,''),10)||0));return String(m+1).padStart(4,'0')};
+const vlabel=v=>v?`${name('lanchas',v.lanchaId)||'Lancha'} · ${fdate(v.fecha)}${v.destino?' · '+v.destino:''}`:'';
+const byFecha=(a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''));
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2800)}
+function status(t){const e=$('st');e.textContent=t||'';e.classList.toggle('show',!!t)}
+function sum(gs){return gs.reduce((a,g)=>(a.n++,a.b+=num(g.bultos),a.kg+=num(g.pesoKg),a.m3+=num(g.volumenM3),a.val+=num(g.valor),a.fl+=num(g.flete),a),{n:0,b:0,kg:0,m3:0,val:0,fl:0})}
+
+/* ---------- formularios ---------- */
+const FORMS={
+ guias:{t:'guía de transporte',f:[
+  ['numero','N° de guía','text',1],['fecha','Fecha','date',1],
+  ['lanchaId','Lancha','sel:lanchas',1],['bodega','Bodega','dl:bodega',1],
+  ['lineas','Detalle de carga','lines',1],
+  ['pesoKg','Peso (kg)','number',1],['proveedorId','Cliente','sel:proveedores',1],
+  ['remitente','Remitente / proveedor (como aparece en la remisión)','dl:remitente',1],
+  ['marineroId','Recibido por (marinero)','sel:marineros',1],
+  ['obs','Observaciones','textarea'],
+  ['foto_mercancia','Foto de la mercancía recibida','photo:mercancia'],
+  ['foto_remision','Foto de la guía o remisión del remitente','photo:remision']]},
+ viajes:{t:'viaje',f:[
+  ['lanchaId','Lancha','sel:lanchas',1],['fecha','Fecha de zarpe','date',1],
+  ['origen','Origen','text'],['destino','Destino','text'],
+  ['estado','Estado','list:ESTV'],['responsable','Responsable / capitán','text'],
+  ['obs','Observaciones','textarea']]},
+ lanchas:{t:'lancha',f:[
+  ['nombre','Nombre de la lancha','text',1],['matricula','Matrícula','text'],
+  ['capitan','Capitán / motorista','text'],['telefono','Teléfono','text'],
+  ['capacidadKg','Capacidad (kg)','number'],['capacidadM3','Capacidad (m³)','number'],
+  ['estado','Estado','list:LEST'],['obs','Observaciones','textarea']]},
+ remitentes:{t:'remitente / proveedor',f:[
+  ['nombre','Nombre / razón social','text',1],['nit','RUC / NIT','text'],
+  ['telefono','Teléfono','text'],['ciudad','Ciudad','text'],['obs','Observaciones','textarea']]},
+ marineros:{t:'marinero',f:[
+  ['nombre','Nombre completo','text',1],['cedula','Cédula','text'],['clave','Clave para entrar (números)','text',1],
+  ['telefono','Teléfono','text'],['lanchaId','Lancha asignada','sel:lanchas'],
+  ['estado','Estado','list:MEST'],['obs','Observaciones','textarea']]},
+ proveedores:{t:'cliente / proveedor',f:[
+  ['nombre','Nombre / razón social','text',1],['nit','RUC / NIT','text'],
+  ['telefono','Teléfono','text'],
+  ['email','Correo','text'],['ciudad','Ciudad','text'],['obs','Observaciones','textarea']]}
+};
+const LISTS={ESTG:[...ESTG,'Novedad'],ESTV,TIPOS,LEST:['Activa','En mantenimiento','Fuera de servicio'],MEST:['Activo','Inactivo']};
+function opts(kind,cur){
+ if(kind==='viajes'){const vs=list('viajes').sort(byFecha);return `<option value="">— Sin viaje —</option>`+vs.map(v=>`<option value="${esc(v.id)}"${v.id===cur?' selected':''}>${esc(vlabel(v))} (${esc(v.estado||'')})</option>`).join('')}
+ const xs=list(kind).filter(x=>kind!=='marineros'||(isAdm?(x.estado!=='Inactivo'||x.id===cur):x.id===me()?.id)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+ return `<option value="">— Elegir —</option>`+xs.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.nombre)}</option>`).join('');
+}
+function field([k,l,t,req],v){
+ const lab=`<span>${esc(l)}${req?' <em>*</em>':''}</span>`,id='f_'+k,rq=req?' required':'';
+ if(t==='lines'){const ls=(Array.isArray(v)&&v.length?v:[{tipo:'',cant:''}]);return `<div class="wide"><span style="font-size:14px;font-weight:600">${lab}</span><div id="lns">${ls.map(lnRow).join('')}</div><button type="button" data-act="addln" style="margin-top:6px">+ Agregar tipo de carga</button></div>`}
+ if(t.startsWith('dl:')){const k2=t.slice(3);return `<label>${lab}<input id="${id}" name="${k}" list="dl_${k2}" value="${esc(v)}" autocomplete="off"${rq}><datalist id="dl_${k2}">${distinct(k2).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`}
+ if(t.startsWith('photo:')){const c=t.slice(6),has=v&&v.id;return `<div class="wide"><span style="font-size:14px;font-weight:600">${lab}</span><label class="phbox"><img id="pv_${c}" alt=""${has?` data-blob="${esc(v.id)}"`:' hidden'}><span class="btn" id="pb_${c}">${has?'Cambiar foto':'Tomar o elegir foto'}</span><input type="file" accept="image/*" data-ph="${c}" hidden></label></div>`}
+ if(t==='textarea')return `<label class="wide">${lab}<textarea id="${id}" name="${k}">${esc(v)}</textarea></label>`;
+ if(t.startsWith('sel:')){const c=t.slice(4),empty=c!=='viajes'&&(!Object.keys(S[c]).length||!isAdm);return `<label>${lab}<select id="${id}" name="${k}"${rq}>${opts(c,v)}</select>${empty?`<span class="mut" style="font-weight:400;font-size:13px">${isAdm?'Primero registra '+({lanchas:'una lancha',marineros:'un marinero',remitentes:'un remitente'}[c]||'un cliente')+'.':'Si no aparece, pídele al administrador que lo registre.'}</span>`:''}</label>`}
+ if(t.startsWith('list:')){const xs=LISTS[t.slice(5)];return `<label>${lab}<select id="${id}" name="${k}">${xs.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`}
+ return `<label>${lab}<input id="${id}" name="${k}" type="${t}"${t==='number'?' step="any" min="0" inputmode="decimal"':''} value="${esc(v)}"${rq}></label>`;
+}
+const tiposList=()=>TIPOSDB||TIPOS;
+const lnRow=l=>`<div class="ln" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-top:6px"><select class="lt" aria-label="Tipo de carga"><option value="">— Tipo —</option>${[...new Set([...tiposList(),...(l.tipo?[l.tipo]:[])])].map(x=>`<option${x===l.tipo?' selected':''}>${esc(x)}</option>`).join('')}</select><input class="lc" type="number" min="0" step="any" inputmode="decimal" placeholder="Cantidad" aria-label="Cantidad" value="${esc(l.cant)}"><button type="button" data-act="rmln" aria-label="Quitar línea">Quitar</button></div>`;
+function openForm(kind,id,pre){
+ const F=FORMS[kind],o=id?{...S[kind][id],...(pre||{})}:{fecha:today(),...(kind==='guias'?{numero:nextNum()}:{}),estado:LISTS[(F.f.find(x=>x[0]==='estado')||[])[2]?.slice(5)]?.[0],...(pre||{})};
+ if(kind==='guias'){for(const c of ['mercancia','remision'])o['foto_'+c]=(o.archivos||[]).filter(a=>a.cat===c).pop()}
+ if(!id&&kind==='guias'&&!isAdm&&me()){o.marineroId=me().id;if(!o.lanchaId)o.lanchaId=me().lanchaId||''}
+ if(!id&&kind==='guias'){try{o.lanchaId=o.lanchaId||localStorage.getItem('cl_lancha')||'';o.marineroId=o.marineroId||localStorage.getItem('cl_mar')||''}catch{}if(o.marineroId&&!S.marineros[o.marineroId])o.marineroId='';if(o.lanchaId&&!S.lanchas[o.lanchaId])o.lanchaId=''}
+ if(!id&&kind==='guias'&&o.viajeId&&!o.lanchaId)o.lanchaId=S.viajes[o.viajeId]?.lanchaId;
+ if(!id&&kind==='viajes'&&o.lanchaId&&!o.responsable)o.responsable=S.lanchas[o.lanchaId]?.capitan||'';
+ show(`<form id="frm" data-kind="${kind}" data-id="${esc(id||'')}" novalidate>
+  <h2>${id?'Editar':(kind==='guias'||kind==='lanchas'?'Nueva':'Nuevo')} ${F.t}</h2>
+  <div class="grid">${F.f.map(f=>field(f,o[f[0]]??'')).join('')}</div>
+  <div class="foot"><button class="pri" type="submit"${readOnly?' disabled':''}>Guardar</button><button type="button" data-act="close">Cancelar</button>
+  ${id?`<button type="button" class="del" data-act="del" data-kind="${kind}" data-id="${esc(id)}" style="margin-left:auto"${readOnly?' disabled':''}>Eliminar</button>`:''}</div>
+ </form>`);
+ if(kind==='guias'){const e=$('f_numero');if(e&&(!id||!isAdm)){e.readOnly=true;e.style.opacity='.75';e.title='Se asigna automáticamente'}}
+}
+const PHL={mercancia:'Mercancía recibida',remision:'Guía o remisión del remitente',entrega:'Foto de la entrega'};
+async function shrink(file){try{const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));return out||file}catch{return file}}
+function readForm(f){const o={};for(const e of f.elements)if(e.name)o[e.name]=e.value;const ls=f.querySelectorAll('.ln');if(ls.length)o.lineas=[...ls].map(r=>({tipo:r.querySelector('.lt').value,cant:r.querySelector('.lc').value}));return o}
+async function submitForm(f){
+ if(f.dataset.busy)return;f.dataset.busy='1';const sb=f.querySelector('[type=submit]'),t0=sb?.textContent;if(sb){sb.disabled=true;sb.textContent='Guardando…'}
+ try{await submitForm0(f)}finally{f.dataset.busy='';if(sb&&sb.isConnected&&sb.textContent==='Guardando…'){sb.disabled=false;sb.textContent=t0}}
+}
+async function submitForm0(f){
+ const kind=f.dataset.kind,id=f.dataset.id,F=FORMS[kind],v=readForm(f);
+ if(kind==='guias'){v.lineas=(v.lineas||[]).map(l=>({tipo:String(l.tipo).trim().toUpperCase(),cant:num(l.cant)})).filter(l=>l.tipo||l.cant);if(!v.lineas.length){toast('Agrega al menos un tipo de carga con su cantidad');return}if(v.lineas.some(l=>!l.tipo)){toast('Falta el tipo de carga en una línea');return}v.bultos=v.lineas.reduce((a,l)=>a+l.cant,0);if(v.viajeId&&S.viajes[v.viajeId])v.lanchaId=S.viajes[v.viajeId].lanchaId}
+ for(const [k,l,t,req] of F.f){if(t==='lines'||t.startsWith('photo:'))continue;if(req&&!String(v[k]).trim()){toast('Falta: '+l);f.elements[k].focus();return}if(t==='number')v[k]=v[k]===''?'':num(v[k]);else v[k]=String(v[k]).trim()}
+ if(['lanchas','proveedores','marineros'].includes(kind)){const nm=String(v.nombre).trim().toLowerCase(),doc=String(v.nit||v.cedula||'').trim(),dup=list(kind).find(x=>x.id!==id&&(String(x.nombre).trim().toLowerCase()===nm||(doc&&String(x.nit||x.cedula||'').trim()===doc)));if(dup){toast('Ya existe: '+dup.nombre+'. Edita ese registro en vez de crear otro.');return}}
+ if(kind==='guias'&&!id)v.numero=nextNum();
+ if(kind==='guias'){const dup=list('guias').find(g=>g.id!==id&&inSerie(g)&&String(g.numero).toLowerCase()===v.numero.toLowerCase());if(dup){toast('Ya existe la guía N° '+v.numero+'. Revisa el número.');return}}
+ if(!db||readOnly){toast('No se puede guardar: sin conexión a la base de datos');return}
+ const old=id?S[kind][id]:null,nid=id||db.collection(kind).doc().id,o={...(old||{}),...v,mod:stamp()};
+ if(!old)o.creado=stamp();
+ if(kind==='guias')o.recibidoPor=name('marineros',o.marineroId)||o.recibidoPor||'';
+ if(kind==='guias'){if(!old)o.estado='Recibida';try{localStorage.setItem('cl_lancha',o.lanchaId);localStorage.setItem('cl_mar',o.marineroId)}catch{}}
+ if(kind==='guias'){o.historial=[...(old?.historial||[])];o.archivos=old?.archivos||[];
+  if(!old)o.historial.push({e:o.estado,t:stamp(),n:'Carga recibida por '+o.recibidoPor});
+  else if(old.revisado)o.historial.push({e:o.estado,t:stamp(),n:'Guía editada después de revisada'});
+  else if(old.estado!==o.estado)o.historial.push({e:o.estado,t:stamp(),n:'Cambio de estado al editar'});
+  if(old&&old.viajeId!==o.viajeId)o.historial.push({e:o.estado,t:stamp(),n:o.viajeId?'Asignada a '+vlabel(S.viajes[o.viajeId]):'Retirada del viaje'})}
+ const phs=[...f.querySelectorAll('input[data-ph]')].filter(i=>i.files[0]);
+ if(phs.length){
+  if(!assets){toast('Tu acceso no permite subir fotos');return}
+  const sb=f.querySelector('[type=submit]');sb.disabled=true;sb.textContent='Subiendo fotos…';
+  try{for(const i of phs){const c=i.dataset.ph,lbl=PHL[c],r=await assets.upload(await shrink(i.files[0]));o.archivos=[...o.archivos,{id:r.id,nombre:lbl+'.jpg',tipo:'image/jpeg',t:stamp(),cat:c}];o.historial.push({e:o.estado,t:stamp(),n:'Foto agregada: '+lbl})}}
+  catch(e){sb.disabled=false;sb.textContent='Guardar';toast(e?.message||'No se pudo subir la foto. Intenta de nuevo.');return}
+ }
+ if(await save(kind,nid,o)){if(kind==='guias'&&!old&&CONS){const n=(parseInt(o.numero,10)||0)+1;if(n>(parseInt(CONS.siguiente,10)||0))save('config','consecutivo',{...CONS,siguiente:n}).catch(()=>{})}toast(kind==='guias'&&!old?'Guía N° '+o.numero+' guardada':'Guardado');if(kind==='guias')openGuia(nid);else if(kind==='viajes')openViaje(nid);else close()}
+}
+async function save(col,id,o){
+ if(!db||readOnly){toast('No se puede guardar: sin conexión a la base de datos');return false}
+ try{const d=JSON.parse(JSON.stringify(o));await db.collection(col).doc(id).set(d);S[col]={...S[col],[id]:d};return true}
+ catch(e){if(e?.code==='quota_exceeded')toast('Espacio lleno: '+(e.message||''));else if(e?.code==='invalid_argument'){readOnly=true;toast('Tu acceso es de solo lectura')}else toast('No se pudo guardar. Intenta de nuevo.');return false}
+}
+async function remove(kind,id){
+ const uses={proveedores:()=>list('guias').some(g=>g.proveedorId===id)&&'Este cliente tiene guías registradas.',lanchas:()=>(list('viajes').some(v=>v.lanchaId===id)||list('guias').some(g=>g.lanchaId===id))&&'Esta lancha tiene viajes o guías registradas.',viajes:()=>list('guias').some(g=>g.viajeId===id)&&'Este viaje tiene guías. Retíralas primero.'}[kind]?.();
+ if(uses){toast(uses);return}
+ try{await db.collection(kind).doc(id).delete();toast('Eliminado');close()}catch(e){toast('No se pudo eliminar')}
+}
+
+/* ---------- diálogo ---------- */
+const dlg=$('dlg');
+function show(html){$('dlgBody').innerHTML=html;if(!dlg.open){try{dlg.showModal()}catch{dlg.setAttribute('open','')}}dlg.scrollTop=0;const f=dlg.querySelector('input,select');if(f&&dlg.querySelector('form'))f.focus()}
+function close(){openDetail=null;try{dlg.close()}catch{dlg.removeAttribute('open')}}
+dlg.addEventListener('close',()=>{openDetail=null;sendOpen=null});
+
+/* ---------- detalle de guía ---------- */
+function metro(states,cur,hist){
+ const i=states.indexOf(cur);
+ return `<ol class="metro">${states.map((s,k)=>{const h=[...(hist||[])].reverse().find(x=>x.e===s);return `<li class="${k<i?'done':k===i?'half':''}"><i></i><b>${esc(s)}</b>${h?`<small>${esc(fdate(h.t))}</small>`:''}</li>`}).join('')}</ol>`;
+}
+function openGuia(id){
+ const g=S.guias[id];if(!g){close();return}
+ openDetail={k:'guias',id};
+ const v=gViaje(g),i=ESTG.indexOf(g.estado),next=ESTG[i+1],dis=readOnly?' disabled':'',edis=readOnly||(!isAdm&&g.revisado)?' disabled':'';
+ const d=(l,x,w)=>x!==''&&x!=null?`<div${w?' class="wide"':''}><dt>${l}</dt><dd>${x}</dd></div>`:'';
+ show(`<div class="dh"><div><span class="mut">Guía de transporte</span><h2>N° ${esc(g.numero)}</h2><span>${esc(name('proveedores',g.proveedorId))}</span></div><div style="display:grid;gap:6px;justify-items:end">${stChip(g)}</div></div>
+ ${g.estado==='Novedad'?`<div class="alert">Guía con novedad: ${esc([...(g.historial||[])].reverse().find(h=>h.e==='Novedad')?.n||'revisar')}</div>`:''}
+ ${metro(ESTG,g.estado==='Novedad'?ESTG[Math.max(0,ESTG.indexOf([...(g.historial||[])].reverse().find(h=>h.e!=='Novedad')?.e))]:g.estado,g.historial)}
+ <dl class="info">
+  ${d('Fecha',esc(fdate(g.fecha)))}${d('Lancha',esc(name('lanchas',gLanId(g))||'Sin lancha'))}${d('Recibido por',esc(g.recibidoPor))}
+  ${d('Bodega',esc(g.bodega))}${d('Remitente / proveedor',esc(remit(g)))}${d('Cliente',esc(name('proveedores',g.proveedorId)))}${d('Destinatario',esc(g.destinatario))}${d('Destino',esc(g.destino))}
+  ${d('Detalle de carga',esc(carga(g))||esc(g.tipo),1)}${d('Total piezas',fmt(g.bultos))}${d('Peso',fmt(g.pesoKg,1)+' kg')}${g.volumenM3!==''&&g.volumenM3!=null?d('Volumen',fmt(g.volumenM3,2)+' m³'):''}
+  ${g.valor!==''&&g.valor!=null?d('Valor declarado',money(g.valor)):''}${g.flete!==''&&g.flete!=null?d('Flete',money(g.flete)):''}
+  ${d('Descripción',esc(g.descripcion),1)}${d('Observaciones',esc(g.obs),1)}${g.entrega?d('Entregado a',`${esc(g.entrega.recibe)}${g.entrega.rel?' ('+esc(g.entrega.rel)+')':''}${g.entrega.doc?' · C.C. '+esc(g.entrega.doc):''}<br><span class="mut" style="font-weight:400">${esc(fdate(g.entrega.t))} · entregó ${esc(g.entrega.marinero||'')}${g.entrega.obs?' · '+esc(g.entrega.obs):''}</span>`,1):''}
+ </dl>
+ ${isAdm?`<h3>Acciones del administrador</h3>
+ <div class="move"><input id="nota" placeholder="Nota (opcional)" aria-label="Nota">
+  ${g.estado==='Recibida'?`<button class="pri" type="button" data-act="mv" data-e="Aprobada"${dis}>Aprobar guía</button>`:''}
+  <button type="button" data-act="pdf">Descargar PDF</button>
+  ${g.estado==='Aprobada'||g.estado==='Enviada al cliente'?`<button type="button" class="${g.estado==='Aprobada'?'pri':''}" data-act="send">${g.estado==='Aprobada'?'Enviar al cliente':'Reenviar al cliente'}</button><button type="button" data-act="copy">Copiar resumen</button>`:''}
+  ${g.estado==='Aprobada'||g.estado==='Enviada al cliente'?`<button class="${g.estado==='Enviada al cliente'?'pri':''}" type="button" data-act="ent"${dis}>Registrar entrega</button>`:''}
+  ${g.estado!=='Recibida'&&g.estado!=='Novedad'?`<button type="button" data-act="mv" data-e="Recibida"${dis}>Quitar aprobación</button>`:''}
+  ${g.estado==='Novedad'?`<button class="pri" type="button" data-act="mv" data-e="${esc([...(g.historial||[])].reverse().find(h=>h.e!=='Novedad')?.e||'Recibida')}"${dis}>Resolver novedad</button>`:`<button type="button" class="del" data-act="mv" data-e="Novedad"${dis}>Registrar novedad</button>`}
+ </div>${sendOpen===id?sendPanel(g):(g.estado==='Aprobada'?'<p class="note">"Enviar al cliente" genera el PDF de la guía y te deja abrir WhatsApp y el correo del cliente para adjuntarlo.</p>':'')}`:''}
+ ${!isAdm&&(g.estado==='Aprobada'||g.estado==='Enviada al cliente')?`<h3>Entrega en destino</h3><button type="button" class="pri big" data-act="ent"${readOnly?' disabled':''}>Registrar entrega</button>`:''}
+ <h3>Fotos y documentos</h3>
+ ${(g.archivos||[]).length?`<ul class="files">${g.archivos.map((a,k)=>`<li class="thumbs"><a href="#" data-blobhref="${esc(a.id)}">${String(a.tipo||'').startsWith('image/')?`<img data-blob="${esc(a.id)}" alt="${esc(PHL[a.cat]||a.nombre||'foto')}">`:''}${esc(PHL[a.cat]||a.nombre||'archivo')}</a><span class="mut" style="font-size:13px">${esc(fdate(a.t))}</span><button type="button" class="del" data-act="rmf" data-k="${k}"${edis}>Quitar</button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0 0 10px">Sin fotos. Agrega la foto de la mercancía y de la remisión.</p>'}
+ ${assets&&!readOnly?`<label class="btn">${isAdm?'Adjuntar foto o PDF':'Tomar o adjuntar foto'}<input type="file" id="up" accept="${isAdm?'image/*,application/pdf':'image/*'}" multiple hidden></label>`:'<p class="note">Solo los editores pueden adjuntar archivos.</p>'}
+ <h3>Historial de trazabilidad</h3>
+ <ul class="hist">${[...(g.historial||[])].reverse().map(h=>`<li>${chip(h.e)}<span>${esc(h.n||'')}</span><span class="t">${esc(fdate(h.t))}</span></li>`).join('')||'<li class="mut">Sin movimientos</li>'}</ul>
+ <div class="foot"><button type="button" data-act="edit" data-kind="guias" data-id="${esc(id)}"${edis}>Editar</button><button type="button" data-act="close">Cerrar</button>${isAdm?`<button type="button" class="del" data-act="del" data-kind="guias" data-id="${esc(id)}" style="margin-left:auto"${dis}>Eliminar</button>`:''}</div>${!isAdm&&g.revisado?'<p class="note">Esta guía ya fue aprobada por el administrador; solo él puede cambiarla.</p>':''}`);
+}
+const remit=g=>g.remitente||name('remitentes',g.remitenteId)||'';
+let jsp=null;
+function loadPdf(){return jsp||(jsp=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>ok(window.jspdf.jsPDF);sc.onerror=()=>{jsp=null;ko(new Error('No se pudo cargar el generador de PDF. Revisa la conexión.'))};document.head.appendChild(sc)}))}
+async function imgData(id){const r=await fetch(await self.blobURL(id));if(!r.ok)throw new Error('foto');const bm=await createImageBitmap(await r.blob()),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return {d:c.toDataURL('image/jpeg',.82),w:c.width,h:c.height}}
+async function guiaPdf(g){
+ const J=await loadPdf(),doc=new J({unit:'mm',format:'a4'}),W=210,H=297,M=14,CW=W-2*M;let y;
+ const est=g.estado==='Recibida'?'Por aprobar':g.estado;
+ doc.setFillColor(10,92,255);doc.rect(0,0,W,32,'F');doc.setTextColor(255,255,255);
+ doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Guía de transporte N° '+g.numero,M,15);
+ doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('Carga Lancha  ·  Estado: '+est+(g.revisado?'  ·  Aprobada el '+fdate(g.revisado):''),M,24);
+ doc.setTextColor(17,20,24);y=42;
+ const rows=[['Fecha',fdate(g.fecha)],['Lancha',name('lanchas',gLanId(g))],['Remitente / proveedor',remit(g)],['Cliente',name('proveedores',g.proveedorId)],['Bodega',g.bodega],['Recibido por',g.recibidoPor],['Peso',fmt(g.pesoKg,1)+' kg'],['Total piezas',fmt(g.bultos)]];
+ const colW=CW/2;
+ for(let i=0;i<rows.length;i+=2){let h=0;for(let j=0;j<2;j++){const r=rows[i+j];if(!r)continue;const x=M+j*colW;doc.setFontSize(9);doc.setTextColor(91,100,112);doc.text(r[0],x,y);doc.setFontSize(12);doc.setTextColor(17,20,24);doc.setFont('helvetica','bold');const t=doc.splitTextToSize(String(r[1]||'—'),colW-6);doc.text(t,x,y+5.5);doc.setFont('helvetica','normal');h=Math.max(h,5.5+t.length*5)}y+=h+5}
+ y+=2;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Detalle de carga',M,y);y+=4;
+ doc.setFillColor(244,246,249);doc.rect(M,y,CW,8,'F');doc.setFontSize(10);doc.text('Tipo de carga',M+3,y+5.5);doc.text('Cantidad',M+CW-3,y+5.5,{align:'right'});y+=8;doc.setFont('helvetica','normal');doc.setFontSize(11);
+ for(const l of (g.lineas||[])){doc.text(String(l.tipo),M+3,y+5.5);doc.text(fmt(l.cant),M+CW-3,y+5.5,{align:'right'});doc.setDrawColor(226,229,234);doc.line(M,y+8,M+CW,y+8);y+=8}
+ doc.setFont('helvetica','bold');doc.text('Total',M+3,y+5.5);doc.text(fmt(g.bultos)+' piezas · '+fmt(g.pesoKg,1)+' kg',M+CW-3,y+5.5,{align:'right'});doc.setFont('helvetica','normal');y+=13;
+ if(g.entrega){doc.setFontSize(9);doc.setTextColor(91,100,112);doc.text('Entrega',M,y);doc.setFontSize(11);doc.setTextColor(17,20,24);const t=doc.splitTextToSize(`Recibió: ${g.entrega.recibe}${g.entrega.rel?' ('+g.entrega.rel+')':''}${g.entrega.doc?' · C.C. '+g.entrega.doc:''} · ${fdate(g.entrega.t)} · Entregó: ${g.entrega.marinero||''}${g.entrega.obs?' · '+g.entrega.obs:''}`,CW);doc.text(t,M,y+5.5);y+=8+t.length*5}
+ if(g.obs){doc.setFontSize(9);doc.setTextColor(91,100,112);doc.text('Observaciones',M,y);doc.setFontSize(11);doc.setTextColor(17,20,24);const t=doc.splitTextToSize(g.obs,CW);doc.text(t,M,y+5.5);y+=8+t.length*5}
+ const ord=c=>({mercancia:0,remision:1,entrega:2})[c]??3,imgs=(g.archivos||[]).filter(a=>String(a.tipo||'').startsWith('image/')).sort((a,b)=>ord(a.cat)-ord(b.cat));
+ if(imgs.length){
+  const pw=(CW-6)/2,ph=105;let col=0,rowH=0;
+  if(y+20>H-16){doc.addPage();y=18}
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Fotos',M,y);doc.setFont('helvetica','normal');y+=5;
+  for(const a of imgs){
+   let im;try{im=await imgData(a.id)}catch{continue}
+   const k=Math.min(pw/im.w,ph/im.h),w=im.w*k,h=im.h*k;
+   if(col===0&&y+h+8>H-16){doc.addPage();y=18}
+   const x=M+col*(pw+6);doc.setFontSize(9);doc.setTextColor(91,100,112);doc.text(PHL[a.cat]||a.nombre||'Foto',x,y+3);doc.setTextColor(17,20,24);
+   doc.addImage(im.d,'JPEG',x,y+5,w,h);rowH=Math.max(rowH,h+9);
+   if(col===1){y+=rowH+4;rowH=0;col=0}else col=1;
+  }
+ }
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(140,140,140);doc.text(`Generado el ${fdate(stamp())}  ·  Página ${i} de ${n}`,M,H-8)}
+ return doc.output('blob');
+}
+let sendOpen=null;
+function mailUrl(g){const e=String(S.proveedores[g.proveedorId]?.email||'').trim();return 'mailto:'+encodeURIComponent(e).replace('%40','@')+'?subject='+encodeURIComponent('Guía N° '+g.numero+' - Carga Lancha')+'&body='+encodeURIComponent(resumen(g))}
+function sendPanel(g){const c=S.proveedores[g.proveedorId]||{},em=String(c.email||'').trim(),tel=String(c.telefono||'').trim();
+ return `<div id="sendBox" style="margin-top:14px;padding:14px;border:2px solid var(--blue);border-radius:14px;display:grid;gap:10px"><b>${sendOpen==='ok'?'':''}Envía la guía al cliente: ${esc(c.nombre||'')}</b><span class="mut" style="font-size:14px">El PDF quedó en tus descargas. Abre cada canal y adjunta el PDF con el clip.</span>
+ <div class="move"><a class="btn pri" href="${esc(waUrl(g))}" target="_blank" rel="noopener" data-act="wa">WhatsApp${tel?' · '+esc(tel):''}</a>${em?`<a class="btn pri" href="${esc(mailUrl(g))}" target="_blank" rel="noopener" data-act="wa">Correo · ${esc(em)}</a><button type="button" data-act="cpmail">Copiar correo</button>`:''}<button type="button" data-act="pdf">Descargar PDF otra vez</button></div>
+ ${em?'<p class="note" style="margin:0">Si el botón de correo no abre tu aplicación, copia el correo y el resumen y envíalo desde tu correo.</p>':`<p class="note" style="margin:0">Este cliente no tiene correo registrado. Agrégalo en la pestaña Clientes para enviárselo también por correo.</p>`}</div>`}
+const stChip=g=>g.estado==='Recibida'?'<span class="chip pend">Por aprobar</span>':chip(g.estado);
+function resumen(g){return [`Guía N° ${g.numero}`,`Fecha: ${fdate(g.fecha)}`,remit(g)?`Remitente: ${remit(g)}`:'',`Cliente: ${name('proveedores',g.proveedorId)}`,`Lancha: ${name('lanchas',gLanId(g))}`,g.bodega?`Bodega: ${g.bodega}`:'',`Carga: ${carga(g)}`,`Peso: ${fmt(g.pesoKg,1)} kg`,`Estado: carga aprobada para envío`,`Adjunto el PDF de la guía.`,g.obs?`Observaciones: ${g.obs}`:''].filter(Boolean).join('\n')}
+function waUrl(g){let d=String(S.proveedores[g.proveedorId]?.telefono||'').replace(/\D/g,'');if(d.length===10&&d[0]==='3')d='57'+d;return 'https://wa.me/'+(d.length>=8?d:'')+'?text='+encodeURIComponent(resumen(g))}
+async function moveGuia(id,e,n){
+ const g=S.guias[id];if(!g||!isAdm)return;
+ const msg={Aprobada:'Aprobada por el administrador',Recibida:'Aprobación retirada','Enviada al cliente':'Enviada al cliente por WhatsApp',Entregada:'Entregada al cliente',Novedad:'Novedad registrada'}[e];
+ const o={...g,estado:e,mod:stamp(),revisado:e==='Recibida'?'':(g.revisado||(e==='Novedad'?'':stamp())),historial:[...(g.historial||[]),{e,t:stamp(),n:n||msg||'Cambio de estado'}]};
+ if(await save('guias',id,o))toast('Guía '+g.numero+': '+e);
+}
+async function upload(files){
+ const id=openDetail?.id;if(!id||!assets)return;
+ for(const f of files){
+  toast('Subiendo '+f.name+'…');
+  try{const r=await assets.upload(f);const g=S.guias[id];await save('guias',id,{...g,archivos:[...(g.archivos||[]),{id:r.id,nombre:f.name,tipo:f.type,t:stamp()}],historial:[...(g.historial||[]),{e:g.estado,t:stamp(),n:'Documento adjunto: '+f.name}]});toast('Adjuntado')}
+  catch(e){toast(e?.message||'No se pudo subir el archivo')}
+ }
+}
+
+/* ---------- detalle de viaje ---------- */
+function openViaje(id){
+ const v=S.viajes[id];if(!v){close();return}
+ openDetail={k:'viajes',id};
+ const l=vLan(v),gs=list('guias').filter(g=>g.viajeId===id).sort((a,b)=>String(a.numero).localeCompare(String(b.numero),'es',{numeric:true}));
+ const t=sum(gs),cap=num(l?.capacidadKg),pct=cap?t.kg/cap*100:0,i=ESTV.indexOf(v.estado),next=ESTV[i+1],dis=readOnly?' disabled':'';
+ const byP={};gs.forEach(g=>{const k=g.proveedorId||'';(byP[k]=byP[k]||[]).push(g)});
+ const pr=Object.entries(byP).map(([k,x])=>({k,...sum(x)})).sort((a,b)=>b.kg-a.kg),mx=Math.max(1,...pr.map(p=>p.kg));
+ show(`<div class="dh"><div><span class="mut">Viaje · ${esc(fdate(v.fecha))}</span><h2>${esc(l?.nombre||'Lancha')}</h2><span>${esc(v.origen||'')}${v.destino?' a '+esc(v.destino):''}${v.responsable?' · '+esc(v.responsable):''}</span></div>${chip(v.estado)}</div>
+ ${metro(ESTV,v.estado)}
+ <div class="kpis" style="margin:16px 0 0"><div class="kpi"><b>${fmt(t.kg,1)}</b><span>kg embarcados</span></div><div class="kpi"><b>${fmt(t.b)}</b><span>piezas</span></div><div class="kpi"><b>${t.n}</b><span>guías</span></div><div class="kpi"><b>${money(t.fl)}</b><span>flete</span></div></div>
+ ${cap?`<div class="bar" style="margin-top:14px"><div class="lab"><span>Capacidad usada</span><b>${fmt(pct,0)}% de ${fmt(cap)} kg</b></div><div class="track"><div class="fill${pct>100?' over':''}" style="width:${Math.min(100,pct)}%"></div></div></div>`:''}
+ ${pct>100?'<div class="alert">La carga supera la capacidad registrada de la lancha.</div>':''}
+ <div class="move" style="margin-top:16px">${next?`<button class="pri" type="button" data-act="vmv" data-e="${esc(next)}"${dis}>Pasar viaje a ${esc(next)}</button>`:''}<button type="button" data-act="newg"${dis}>+ Guía en este viaje</button><button type="button" data-act="vcsv">Exportar manifiesto</button></div>
+ ${next==='En tránsito'||next==='Arribado'?`<p class="note">Al pasar el viaje a ${esc(next)}, sus guías ${next==='En tránsito'?'recibidas o embarcadas pasan a En tránsito':'en tránsito pasan a En destino'}.</p>`:''}
+ <h3>Manifiesto de carga</h3>
+ ${gs.length?`<table class="stack"><thead><tr><th>Guía</th><th>Cliente</th><th>Carga</th><th class="n">Piezas</th><th class="n">Kg</th><th>Estado</th></tr></thead><tbody>${gs.map(g=>`<tr data-id="${esc(g.id)}" data-open="guias" tabindex="0"><td><b>${esc(g.numero)}</b></td><td>${esc(name('proveedores',g.proveedorId))}</td><td>${esc(carga(g))}</td><td class="n">${fmt(g.bultos)}</td><td class="n">${fmt(g.pesoKg,1)}</td><td>${chip(g.estado)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Total ${t.n} guías</td><td class="n">${fmt(t.b)}</td><td class="n">${fmt(t.kg,1)}</td><td></td></tr></tfoot></table>`:'<div class="empty">Este viaje aún no tiene guías. Usa “+ Guía en este viaje” o asigna guías existentes desde su ficha.</div>'}
+ ${pr.length>1?`<h3>Carga por cliente en este viaje</h3><div class="bars">${pr.map(p=>`<div class="bar"><div class="lab"><span>${esc(name('proveedores',p.k)||'Sin cliente')}</span><b>${fmt(p.kg,1)} kg · ${fmt(p.b)} piezas</b></div><div class="track"><div class="fill" style="width:${p.kg/mx*100}%"></div></div></div>`).join('')}</div>`:''}
+ <div class="foot"><button type="button" data-act="edit" data-kind="viajes" data-id="${esc(id)}"${dis}>Editar viaje</button><button type="button" data-act="close">Cerrar</button><button type="button" class="del" data-act="del" data-kind="viajes" data-id="${esc(id)}" style="margin-left:auto"${dis}>Eliminar</button></div>`);
+}
+async function moveViaje(id,e){
+ const v=S.viajes[id];if(!v)return;
+ if(!await save('viajes',id,{...v,estado:e,mod:stamp()}))return;
+ const rule={'En tránsito':[['Recibida','Embarcada'],'En tránsito','Zarpó '],'Arribado':[['En tránsito'],'En destino','Arribó ']}[e];
+ let c=0;
+ if(rule)for(const g of list('guias').filter(g=>g.viajeId===id&&rule[0].includes(g.estado))){
+  const o={...S.guias[g.id]};delete o.id;
+  await save('guias',g.id,{...o,estado:rule[1],mod:stamp(),historial:[...(o.historial||[]),{e:rule[1],t:stamp(),n:rule[2]+'la lancha '+name('lanchas',v.lanchaId)}]});c++;
+ }
+ toast('Viaje '+e+(c?` · ${c} guías actualizadas`:''));
+}
+
+/* ---------- vistas ---------- */
+function inPer(f,per){
+ if(per==='todo')return true;if(!f)return false;const t=today();
+ if(per==='hoy')return f===t;
+ if(per==='mes')return f.slice(0,7)===t.slice(0,7);
+ const d=new Date();d.setDate(d.getDate()-6);return f>=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+const tipos=gs=>{const T={};gs.forEach(g=>(g.lineas||[]).forEach(l=>{if(l.tipo)T[l.tipo]=(T[l.tipo]||0)+num(l.cant)}));return Object.entries(T).sort((a,b)=>b[1]-a[1])};
+const pl=(n,a,b)=>`${fmt(n)} ${n==1?a:b}`;
+function lanchaCards(gs){
+ const byL={};gs.forEach(g=>{const k=gLanId(g);(byL[k]=byL[k]||[]).push(g)});
+ const lr=Object.entries(byL).map(([k,x])=>({k,x,...sum(x)})).sort((a,b)=>b.kg-a.kg);
+ return lr.length?`<div class="cards">${lr.map(r=>`<div class="lcard"><div class="hd"><b>${esc(name('lanchas',r.k)||'Sin lancha')}</b><span>${pl(r.n,'guía','guías')}</span></div><div class="stats"><span><b>${fmt(r.kg,1)}</b> kg</span><span><b>${fmt(r.b)}</b> piezas</span></div><div class="tags">${tipos(r.x).map(([t,c])=>`<span>${fmt(c)} ${esc(t)}</span>`).join('')}</div></div>`).join('')}</div>`:'';
+}
+function guiaRows(gs,cols){
+ return `<ul class="glist">${gs.map(g=>`<li class="gi" data-id="${esc(g.id)}" data-open="guias" tabindex="0"><div><b class="gn">N° ${esc(g.numero)}</b> <span class="mut">· ${esc(fdate(g.fecha))} · ${esc(name('lanchas',gLanId(g))||'—')}</span><div>${esc(name('proveedores',g.proveedorId)||'Sin cliente')}</div>${g.entrega?`<div class="mut" style="font-size:14px">Recibió: ${esc(g.entrega.recibe)}${g.entrega.rel?' ('+esc(g.entrega.rel)+')':''} · ${esc(fdate(g.entrega.t))}</div>`:''}</div><div class="r"><b>${fmt(g.pesoKg,1)} kg</b>${stChip(g)}${cols.btn?`<button type="button" class="pri" data-act="revq" data-id="${esc(g.id)}"${readOnly?' disabled':''}>Aprobar</button>`:''}</div></li>`).join('')}</ul>`;
+}
+const RELS=['Dueño de la carga','Familiar','Empleado','Encargado / administrador','Vecino','Otro'];
+function openEntrega(id){const g=S.guias[id];if(!g)return;openDetail={k:'guias',id};
+ show(`<form id="frmEnt" data-id="${esc(id)}"><h2>Registrar entrega</h2><p class="mut" style="margin:4px 0 0">Guía N° ${esc(g.numero)} · ${esc(name('proveedores',g.proveedorId))} · ${fmt(g.pesoKg,1)} kg · ${esc(carga(g))}</p>
+ <div class="grid">
+  <label><span>Nombre de quien recibe <em>*</em></span><input id="eRec" required autocomplete="off"></label>
+  <label>Cédula de quien recibe<input id="eDoc" inputmode="numeric" autocomplete="off"></label>
+  <label>Relación con el dueño<select id="eRel">${RELS.map(r=>`<option>${esc(r)}</option>`).join('')}</select></label>
+  <label class="wide">Observaciones de la entrega<textarea id="eObs" placeholder="Ej.: entregado completo, faltó una caja…"></textarea></label>
+  <div class="wide"><span style="font-size:14px;font-weight:600">Foto de la entrega (mercancía entregada o firma)</span><label class="phbox"><img id="pv_entrega" alt="" hidden><span class="btn" id="pb_entrega">Tomar o elegir foto</span><input type="file" accept="image/*" data-ph="entrega" hidden></label></div>
+ </div>
+ <div class="foot"><button class="pri" type="submit">Confirmar entrega</button><button type="button" data-act="back">Cancelar</button></div></form>`)}
+async function submitEntrega(f){
+ if(f.dataset.busy)return;const id=f.dataset.id,g=S.guias[id];if(!g)return;
+ const rec=$('eRec').value.trim();if(!rec){toast('Escribe el nombre de quien recibe');$('eRec').focus();return}
+ f.dataset.busy='1';const sb=f.querySelector('[type=submit]');sb.disabled=true;sb.textContent='Guardando…';
+ try{
+  const m=me(),ent={recibe:rec,doc:$('eDoc').value.trim(),rel:$('eRel').value,obs:$('eObs').value.trim(),t:stamp(),marineroId:m?.id||'',marinero:m?.nombre||(isAdm?'Administrador':'')};
+  const o={...g,archivos:[...(g.archivos||[])],historial:[...(g.historial||[])]};
+  const ph=f.querySelector('input[data-ph=entrega]').files[0];
+  if(ph){if(!assets){toast('Tu acceso no permite subir fotos');return}const r=await assets.upload(await shrink(ph));o.archivos.push({id:r.id,nombre:'Foto de la entrega.jpg',tipo:'image/jpeg',t:stamp(),cat:'entrega'})}
+  o.estado='Entregada';o.entrega=ent;o.mod=stamp();o.historial.push({e:'Entregada',t:stamp(),n:`Entregada a ${rec}${ent.rel?' ('+ent.rel+')':''} por ${ent.marinero}`});
+  if(await save('guias',id,o)){toast('Entrega registrada');openGuia(id)}
+ }catch(e){toast(e?.message||'No se pudo registrar la entrega')}
+ finally{f.dataset.busy='';if(sb.isConnected){sb.disabled=false;sb.textContent='Confirmar entrega'}}
+}
+function rEntregas(){
+ const m=me();if(!m)return;
+ setOpts('eLan',list('lanchas').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre))).map(l=>`<option value="${esc(l.id)}">${esc(l.nombre)}</option>`).join(''));
+ if(!$('eLan').dataset.set){if(m.lanchaId&&S.lanchas[m.lanchaId])$('eLan').value=m.lanchaId;$('eLan').dataset.set='1'}
+ const L=$('eLan').value,G=list('guias').filter(g=>gLanId(g)===L);
+ const pend=G.filter(g=>g.estado==='Aprobada'||g.estado==='Enviada al cliente').sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))),pt=sum(pend);
+ const done=G.filter(g=>g.estado==='Entregada'&&inPer(String(g.entrega?.t||g.mod||'').slice(0,10),$('ePer').value)).sort((a,b)=>String(b.entrega?.t||'').localeCompare(String(a.entrega?.t||'')));
+ $('eBody').innerHTML=`<h3 style="margin-top:0">Pendientes por entregar · ${pend.length}</h3>${pend.length?`<p class="mut" style="margin-top:0">${fmt(pt.kg,1)} kg · ${fmt(pt.b)} piezas</p>${guiaRows(pend,{})}`:'<div class="empty">No hay guías pendientes por entregar.</div>'}
+ <h3>Entregadas · ${done.length}</h3>${done.length?guiaRows(done,{}):'<div class="empty">No hay entregas en este periodo.</div>'}`;
+}
+let ses=null;try{ses=JSON.parse(localStorage.getItem('cl_ses')||'null')}catch{}
+const me=()=>{const m=ses&&S.marineros[ses.id];return m&&m.estado!=='Inactivo'?{id:ses.id,...m}:null};
+try{admSes=localStorage.getItem('cl_adm')}catch{}
+async function hashPw(salt,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function setRole(){
+ isAdm=owner;
+ document.body.classList.toggle('adm',isAdm);
+ $('who').textContent=isAdm?'Administrador':(me()?.nombre||'Marinero');
+ route();
+}
+function rAcceso(){if(CONS&&document.activeElement!==$('csDig'))$('csDig').value=String(CONS.digitos||4);$('csSub').textContent='Próxima guía: N° '+nextNum()+(CONS?.mod?` · último reinicio ${fdate(CONS.mod)}`:'');$('acUser').value=fbAdminEmail();$('acSub').textContent=fbAdminEmail()?'Entraste como '+fbAdminEmail()+'. Aquí puedes cambiar tu contraseña.':0?`Usuario actual: ${ADM.usuario}. Puedes cambiar el usuario o la contraseña.`:'Todavía no has creado tu usuario y contraseña. Créalos ahora; desde entonces el administrador entrará con ellos.';if(!$('acUser').value&&ADM)$('acUser').value=ADM.usuario}
+function rLogin(){setOpts('lgSel','<option value="">— Elige tu nombre —</option>'+list('marineros').filter(m=>m.estado!=='Inactivo').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre))).map(m=>`<option value="${esc(m.id)}">${esc(m.nombre)}</option>`).join(''))}
+function rReporte(){
+ const m=me();if(!m)return;
+ setOpts('rLan',list('lanchas').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre))).map(l=>`<option value="${esc(l.id)}">${esc(l.nombre)}</option>`).join(''));
+ if(!$('rLan').value||!$('rLan').dataset.set){if(m.lanchaId&&S.lanchas[m.lanchaId])$('rLan').value=m.lanchaId;$('rLan').dataset.set='1'}
+ const L=$('rLan').value,per=$('rPer').value,gs=list('guias').filter(g=>gLanId(g)===L&&inPer(g.fecha,per)).sort((a,b)=>byFecha(a,b)||String(b.numero).localeCompare(String(a.numero),'es',{numeric:true})),t=sum(gs);
+ $('repBody').innerHTML=`<div class="lcard" style="margin-bottom:18px"><span class="mut">${esc(name('lanchas',L))} · ${esc($('rPer').selectedOptions[0].textContent.toLowerCase())}</span><span class="big2">${fmt(t.kg,1)} kg</span><div class="stats"><span><b>${pl(t.n,'guía','guías')}</b></span><span><b>${fmt(t.b)}</b> piezas</span></div><div class="tags">${tipos(gs).map(([k,c])=>`<span>${fmt(c)} ${esc(k)}</span>`).join('')}</div></div>${gs.length?guiaRows(gs,{}):'<div class="empty">No hay guías en este periodo.</div>'}`;
+}
+function rRecibir(){
+ const t=today(),gs=list('guias').filter(g=>g.fecha===t&&(isAdm||g.marineroId===me()?.id)).sort((a,b)=>String(b.numero).localeCompare(String(a.numero),'es',{numeric:true}));
+ if(waiting){$('rBody').innerHTML='<p class="mut">Cargando…</p>';return}
+ const tt=sum(gs);
+ $('rBody').innerHTML=`<h3>Mis guías de hoy</h3>${gs.length?`<p class="mut" style="margin-top:0">${pl(tt.n,'guía','guías')} · ${fmt(tt.kg,1)} kg · ${fmt(tt.b)} piezas</p>${lanchaCards(gs)}<h3>Guías de hoy</h3>${guiaRows(gs,{quien:1})}`:'<div class="empty">Todavía no hay cargues registrados hoy.</div>'}`;
+}
+function rPanel(){
+ const gAll=list('guias'),per=$('fPer').value,gs=gAll.filter(g=>inPer(g.fecha,per));
+ if(waiting){$('pSub').textContent='Cargando datos…';$('pBody').innerHTML='';return}
+ if(!gAll.length){
+  $('pTitle').textContent='Empecemos';$('pSub').textContent='Tú registras lanchas y clientes; los marineros solo los eligen al recibir la carga.';
+  const st=[['Registra tus lanchas','Nombre, matrícula, capitán y capacidad.','lanchas','+ Nueva lancha'],['Registra tus clientes','Con la información que te suministren.','proveedores','+ Nuevo cliente'],['Registra tus marineros','Nombre, cédula, teléfono y lancha asignada.','marineros','+ Nuevo marinero'],['Invita a los marineros','Desde el botón Compartir de esta página, por correo y como Editor. Cada uno necesita una cuenta de Claude.','',''],['Define los tipos de carga','Cajas, huacales, bultos… la lista que verá el marinero.','',''],['Aprueba las guías','Aquí verás cada guía que registren, totalizada por lancha, para aprobarla y enviarla al cliente.','','']];
+  $('pBody').innerHTML=`<ol class="steps">${st.map(([a,b,k,l])=>`<li class="${k&&Object.keys(S[k]).length?'ok':''}"><i></i><div><b>${a}</b><span class="mut">${b}</span>${k?`<div style="margin-top:8px"><button type="button" data-new="${k}">${l}</button></div>`:''}</div></li>`).join('')}</ol>`;
+  return;
+ }
+ const tot=sum(gs),pend=gAll.filter(g=>g.estado==='Recibida').sort(byFecha),perTxt=$('fPer').selectedOptions[0].textContent.toLowerCase();
+ $('pTitle').textContent=pend.length?`${pl(pend.length,'guía','guías')} por aprobar`:'Todas las guías están aprobadas';
+ $('pSub').textContent=`${perTxt[0].toUpperCase()+perTxt.slice(1)}: ${fmt(tot.kg,1)} kg en ${pl(tot.n,'guía','guías')} y ${fmt(tot.b)} piezas.`;
+ $('pBody').innerHTML=`<div class="kpis"><div class="kpi"><b>${tot.n}</b><span>guías ${esc(perTxt)}</span></div><div class="kpi"><b>${fmt(tot.kg)} kg</b><span>peso recibido</span></div><div class="kpi"><b>${fmt(tot.b)}</b><span>piezas</span></div><div class="kpi"><b style="color:${pend.length?'#b07c00':'var(--green)'}">${pend.length}</b><span>por aprobar (todas las fechas)</span></div></div>
+ <h3 style="margin-top:0">Carga totalizada por lancha</h3>${lanchaCards(gs)||'<div class="empty">Sin cargues en este periodo.</div>'}
+ <h3>Por aprobar</h3>${pend.length?guiaRows(pend.slice(0,200),{fecha:1,quien:1,btn:1}):'<div class="empty">No hay guías pendientes de aprobación.</div>'}`;
+}
+function setOpts(id,html){const e=$(id);if(e.dataset.h!==html){const v=e.value;e.innerHTML=html;e.dataset.h=html;e.value=v;if(e.value!==v)e.value=''}}
+function filtG(){
+ const q=$('fQ').value.trim().toLowerCase(),p=$('fProv').value,l=$('fLan').value,s=$('fEst').value,d1=$('fDes').value,d2=$('fHas').value;
+ return list('guias').filter(g=>(!p||g.proveedorId===p)&&(!l||(l==='_'?!gLanId(g):gLanId(g)===l))&&(!s||g.estado===s)&&(!d1||String(g.fecha)>=d1)&&(!d2||String(g.fecha)<=d2)&&(!q||[g.numero,g.recibidoPor,g.bodega,carga(g),g.descripcion,g.destino,g.obs,name('proveedores',g.proveedorId),remit(g),name('lanchas',gLanId(g))].join(' ').toLowerCase().includes(q))).sort((a,b)=>byFecha(a,b)||String(b.numero).localeCompare(String(a.numero),'es',{numeric:true}));
+}
+function rGuias(){
+ const P=list('proveedores').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre))),L=list('lanchas').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+ setOpts('fProv','<option value="">Todos</option>'+P.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join(''));
+ setOpts('fLan','<option value="">Todas</option><option value="_">Sin lancha</option>'+L.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join(''));
+ setOpts('fEst','<option value="">Todas</option><option value="Recibida">Por aprobar</option>'+ESTG.slice(1).concat('Novedad').map(x=>`<option>${esc(x)}</option>`).join(''));
+ const gs=filtG(),t=sum(gs),sh=gs.slice(0,300);
+ $('gBody').innerHTML=gs.length?`<p class="mut" style="margin:0 0 10px">${pl(t.n,'guía','guías')} · ${fmt(t.b)} piezas · <b>${fmt(t.kg,1)} kg</b></p>${guiaRows(sh,{})}${gs.length>300?`<p class="note">Se muestran 300 de ${gs.length} guías; los totales incluyen todas. Usa los filtros para acotar.</p>`:''}`
+ :`<div class="empty">${Object.keys(S.guias).length?'Ninguna guía coincide con los filtros.':'Aún no hay guías. Usa “+ Nueva guía”.'}</div>`;
+}
+function rViajes(){
+ setOpts('fVEst','<option value="">Todos</option>'+ESTV.map(x=>`<option>${esc(x)}</option>`).join(''));
+ setOpts('fVLan','<option value="">Todas</option>'+list('lanchas').map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join(''));
+ const s=$('fVEst').value,l=$('fVLan').value,G=list('guias');
+ const vs=list('viajes').filter(v=>(!s||v.estado===s)&&(!l||v.lanchaId===l)).sort(byFecha);
+ $('vBody').innerHTML=vs.length?`<div class="cards">${vs.map(v=>{const t=sum(G.filter(g=>g.viajeId===v.id)),c=num(vLan(v)?.capacidadKg),p=c?t.kg/c*100:0;return `<button type="button" class="card" data-viaje="${esc(v.id)}"><div class="hd"><b>${esc(name('lanchas',v.lanchaId))}</b>${chip(v.estado)}</div><span class="mut">${esc(fdate(v.fecha))} · ${esc(v.origen||'')}${v.destino?' a '+esc(v.destino):''}</span><div class="stats"><span><b>${fmt(t.kg,1)}</b> kg</span><span><b>${fmt(t.b)}</b> piezas</span><span><b>${t.n}</b> guías</span></div>${c?`<div class="lab mut" style="font-size:13px">${fmt(p)}% de ${fmt(c)} kg</div><div class="track" style="width:100%;margin:0"><div class="fill${p>100?' over':''}" style="width:${Math.min(100,p)}%"></div></div>`:''}</button>`}).join('')}</div>`
+ :`<div class="empty">${Object.keys(S.viajes).length?'Ningún viaje coincide.':'Aún no hay viajes. Registra uno con “+ Nuevo viaje”.'}</div>`;
+}
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function lPeriodo(){
+ const d=$('lDes').value,h=$('lHas').value,m=$('lMes').value;
+ if(d||h)return{ok:f=>!!f&&(!d||f>=d)&&(!h||f<=h),txt:d&&h?'Del '+fdate(d)+' al '+fdate(h):d?'Desde el '+fdate(d):'Hasta el '+fdate(h)};
+ if(m)return{ok:f=>!!f&&f.slice(0,7)===m,txt:'Mes de '+MESES[+m.slice(5,7)-1]+' de '+m.slice(0,4)};
+ return{ok:()=>true,txt:'Todo el historial'};
+}
+function rLanchas(){
+ if(!$('lMes').dataset.init){$('lMes').dataset.init=1;$('lMes').value=today().slice(0,7);}
+ const P=lPeriodo(),G=list('guias').filter(g=>P.ok(g.fecha)),L=list('lanchas').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+ $('lPerTxt').innerHTML='Mostrando: <b>'+esc(P.txt)+'</b>';
+ const tot=sum(G);
+ $('lBody').innerHTML=L.length?`<table class="stack"><thead><tr><th>Lancha</th><th>Matrícula</th><th>Capitán</th><th class="n">Capacidad kg</th><th class="n">Guías</th><th class="n">Piezas</th><th class="n">Carga kg</th><th>Estado</th></tr></thead><tbody>${L.map(l=>{const t=sum(G.filter(g=>gLanId(g)===l.id));return `<tr data-id="${esc(l.id)}" data-open="lanchas" tabindex="0"><td><b>${esc(l.nombre)}</b></td><td>${esc(l.matricula)}</td><td>${esc(l.capitan)}</td><td class="n">${l.capacidadKg?fmt(l.capacidadKg):''}</td><td class="n">${t.n}</td><td class="n">${fmt(t.b)}</td><td class="n">${fmt(t.kg,1)}</td><td>${esc(l.estado)}</td></tr>`}).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td></td><td></td><td></td><td class="n"><b>${pl(tot.n,'guía','guías')}</b></td><td class="n"><b>${pl(tot.b,'pieza','piezas')}</b></td><td class="n"><b>${fmt(tot.kg,1)} kg</b></td><td></td></tr></tfoot></table>`:'<div class="empty">Aún no hay lanchas registradas.</div>';
+}
+function rMar(){
+ const G=list('guias'),M=list('marineros').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+ $('mBody').innerHTML=M.length?`<table class="stack"><thead><tr><th>Marinero</th><th>Cédula</th><th>Teléfono</th><th>Lancha asignada</th><th>Clave</th><th class="n">Guías</th><th>Estado</th></tr></thead><tbody>${M.map(m=>`<tr data-id="${esc(m.id)}" data-open="marineros" tabindex="0"><td><b>${esc(m.nombre)}</b></td><td>${esc(m.cedula)}</td><td>${esc(m.telefono)}</td><td>${esc(name('lanchas',m.lanchaId))}</td><td>${m.clave?'Asignada':'<span style="color:var(--red)">Sin clave</span>'}</td><td class="n">${G.filter(g=>g.marineroId===m.id).length}</td><td>${m.estado==='Inactivo'?'<span class="chip">Inactivo</span>':'<span class="chip ok">Activo</span>'}</td></tr>`).join('')}</tbody></table><p class="note">Eliminar o desactivar un marinero lo quita del formulario, pero sus guías conservan su nombre. Para que pueda o deje de entrar a la app, invítalo o quítalo desde el botón Compartir.</p>`:'<div class="empty">Aún no hay marineros registrados.</div>';
+}
+function rProv(){
+ const G=list('guias'),P=list('proveedores').sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+ $('prBody').innerHTML=P.length?`<table class="stack"><thead><tr><th>Cliente</th><th>RUC / NIT</th><th>Teléfono</th><th class="n">Guías</th><th class="n">Piezas</th><th class="n">Kg</th></tr></thead><tbody>${P.map(p=>{const t=sum(G.filter(g=>g.proveedorId===p.id));return `<tr data-id="${esc(p.id)}" data-open="proveedores" tabindex="0"><td><b>${esc(p.nombre)}</b></td><td>${esc(p.nit)}</td><td>${esc(p.telefono)}</td><td class="n">${t.n}</td><td class="n">${fmt(t.b)}</td><td class="n">${fmt(t.kg,1)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Aún no hay clientes registrados.</div>';
+}
+function render(){
+ ({entregas:rEntregas,acceso:rAcceso,login:rLogin,reporte:rReporte,marineros:rMar,tipos:rTipos,recibir:rRecibir,panel:rPanel,guias:rGuias,viajes:rViajes,lanchas:rLanchas,proveedores:rProv})[view]();
+ if(openDetail&&dlg.open&&!$('frm')&&!$('frmEnt')&&document.activeElement?.id!=='nota'){
+  const n=$('nota')?.value,y=dlg.scrollTop;openDetail.k==='guias'?openGuia(openDetail.id):openViaje(openDetail.id);if(n&&$('nota'))$('nota').value=n;dlg.scrollTop=y}
+}
+function route(){
+ const h=location.hash.slice(1);view=(isAdm?['panel','guias','lanchas','proveedores','marineros','tipos','acceso']:['recibir','reporte','entregas']).includes(h)?h:(isAdm?'panel':'recibir');
+ if(!isAdm&&!me())view='login';
+ if(false&&!route.told){route.told=1;toast('Crea tu usuario y contraseña de administrador en Acceso')}
+ document.body.classList.toggle('inlogin',view==='login');if(!isAdm)$('who').textContent=me()?.nombre||'Marinero';
+ for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;
+ for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.v===view);
+ render();
+}
+
+/* ---------- exportar ---------- */
+function csv(rows){return '\ufeff'+rows.map(r=>r.map(c=>{const s=String(c??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n')}
+const gRow=g=>[g.numero,g.fecha,name('lanchas',gLanId(g)),g.bodega,carga(g)||g.tipo,g.bultos,g.pesoKg,remit(g),name('proveedores',g.proveedorId),g.recibidoPor,g.estado==='Recibida'?'Por aprobar':g.estado,g.revisado?fdate(g.revisado):'No',g.obs,(g.archivos||[]).length];
+const gHead=['Guía','Fecha','Lancha','Bodega','Detalle de carga','Total piezas','Peso kg','Remitente / proveedor','Cliente','Recibido por','Estado','Aprobada','Observaciones','Fotos'];
+async function exportCsv(fn,rows){
+ const data=csv(rows);
+ if(dl){try{await dl.save({filename:fn,data});toast('Archivo listo');return}catch(e){if(e?.code==='declined')return}}
+ try{await navigator.clipboard.writeText(data);toast('No se pudo descargar; el CSV se copió al portapapeles')}catch{toast('No se pudo exportar en esta vista')}
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest('button,a,[data-open]');if(!b)return;
+ if(b.tagName==='TR'&&ev.target.closest('button'))return;
+ if(b.dataset.act==='wa'){const g=S.guias[openDetail?.id];if(g&&g.estado==='Aprobada')moveGuia(openDetail.id,'Enviada al cliente');return}
+ if(b.dataset.new){ev.preventDefault();if(b.dataset.new!=='guias'&&!isAdm)return;if(b.dataset.new==='viajes'&&!Object.keys(S.lanchas).length){toast('Primero registra una lancha');openForm('lanchas');return}openForm(b.dataset.new);return}
+ if(b.dataset.viaje){ev.preventDefault();openViaje(b.dataset.viaje);return}
+ if(b.dataset.guia){ev.preventDefault();openGuia(b.dataset.guia);return}
+ if(b.dataset.open){if(b.dataset.open==='guias')openGuia(b.dataset.id);else openForm(b.dataset.open,b.dataset.id);return}
+ const a=b.dataset.act;if(!a)return;
+ if(a==='close')close();
+ else if(a==='edit')openForm(b.dataset.kind,b.dataset.id);
+ else if(a==='revq'){ev.stopPropagation();b.disabled=true;await moveGuia(b.dataset.id,'Aprobada')}
+ else if(a==='wa'){const g=S.guias[openDetail?.id];if(g&&g.estado==='Aprobada')moveGuia(openDetail.id,'Enviada al cliente')}
+ else if(a==='pdf'){const g=S.guias[openDetail?.id];if(!g)return;const t0=b.textContent;b.disabled=true;b.textContent='Generando PDF…';try{const blob=await guiaPdf(g);if(!dl)toast('La descarga no está disponible en esta vista');else{await dl.save({filename:`Guia-${String(g.numero).replace(/[^\w-]+/g,'_')}.pdf`,data:blob});toast('PDF descargado')}}catch(e){if(e?.code!=='declined')toast(e?.message||'No se pudo generar el PDF')}finally{b.disabled=false;b.textContent=t0}}
+ else if(a==='send'){const g=S.guias[openDetail?.id];if(!g)return;b.disabled=true;b.textContent='Generando PDF…';try{const blob=await guiaPdf(g);if(dl)await dl.save({filename:`Guia-${String(g.numero).replace(/[^\w-]+/g,'_')}.pdf`,data:blob});else toast('La descarga no está disponible en esta vista')}catch(e){if(e?.code!=='declined')toast(e?.message||'No se pudo generar el PDF')}sendOpen=openDetail.id;openGuia(openDetail.id);$('sendBox')?.scrollIntoView({block:'center'})}
+ else if(a==='cpmail'){try{await navigator.clipboard.writeText(String(S.proveedores[S.guias[openDetail.id]?.proveedorId]?.email||''));toast('Correo copiado')}catch{toast('No se pudo copiar')}}
+ else if(a==='ent'){if(openDetail?.id)openEntrega(openDetail.id)}
+ else if(a==='back'){if(openDetail?.id)openGuia(openDetail.id);else close()}
+ else if(a==='copy'){try{await navigator.clipboard.writeText(resumen(S.guias[openDetail.id]));toast('Resumen copiado')}catch{toast('No se pudo copiar')}}
+ else if(a==='rmtipo'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';return}await save('config','tipos',{lista:tiposList().filter(x=>x!==b.dataset.t)})&&toast('Tipo quitado')}
+ else if(a==='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Toca otra vez para eliminar';setTimeout(()=>{b.classList.remove('sure');b.textContent='Eliminar'},4000);return}remove(b.dataset.kind,b.dataset.id)}
+ else if(a==='mv'){b.disabled=true;await moveGuia(openDetail.id,b.dataset.e,$('nota')?.value.trim());}
+ else if(a==='vmv'){b.disabled=true;await moveViaje(openDetail.id,b.dataset.e)}
+ else if(a==='newg')openForm('guias',null,{viajeId:openDetail.id,lanchaId:S.viajes[openDetail.id]?.lanchaId});
+ else if(a==='addln'){$('lns').insertAdjacentHTML('beforeend',lnRow({tipo:'',cant:''}));$('lns').lastElementChild.querySelector('input').focus()}
+ else if(a==='rmln'){const r=b.closest('.ln');if($('lns').children.length>1)r.remove();else r.querySelectorAll('input').forEach(i=>i.value='')}
+ else if(a==='vcsv'){const v=S.viajes[openDetail.id];exportCsv(`manifiesto-${name('lanchas',v.lanchaId)}-${v.fecha}.csv`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g,'_'),[gHead,...list('guias').filter(g=>g.viajeId===openDetail.id).map(gRow)])}
+ else if(a==='rmf'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';return}const g=S.guias[openDetail.id],k=+b.dataset.k,f=g.archivos[k];await save('guias',openDetail.id,{...g,archivos:g.archivos.filter((_,i)=>i!==k),historial:[...(g.historial||[]),{e:g.estado,t:stamp(),n:'Documento quitado: '+(f?.nombre||'')}]});try{await assets?.delete(f.id)}catch{}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-open]'))e.target.click()});
+document.addEventListener('submit',async e=>{e.preventDefault();
+ if(e.target.id==='frmCons'){if(!isAdm)return;const n=parseInt($('csNum').value,10);if(!(n>=1)){toast('Escribe un número válido');return}const o={siguiente:n,digitos:+$('csDig').value,desde:stamp(),mod:stamp()};if(await save('config','consecutivo',o)){CONS=o;$('csNum').value='';toast('La próxima guía será N° '+fmtN(n));render()}return}
+ if(e.target.id==='frmEnt'){submitEntrega(e.target);return}
+ if(e.target.id==='frmAdm'){const u=$('adUser').value.trim(),pw=$('adPass').value;try{await fbAdminLogin(u,pw);owner=true;$('adPass').value='';location.hash='#panel';setRole();toast('Bienvenido, administrador')}catch(err){toast(err?.code==='auth/too-many-requests'?'Demasiados intentos. Espera unos minutos.':'Correo o contraseña incorrectos');$('adPass').value=''}return}
+ if(e.target.id==='frmAcc'){if(!isAdm)return;const a=$('acPass').value,b=$('acPass2').value;if(a.length<6){toast('La contraseña debe tener al menos 6 caracteres');return}if(a!==b){toast('Las contraseñas no coinciden');return}try{await fbChangePass(a);$('acPass').value='';$('acPass2').value='';toast('Contraseña cambiada')}catch(err){toast(err?.code==='auth/requires-recent-login'?'Por seguridad, sal y vuelve a entrar antes de cambiarla':'No se pudo cambiar la contraseña')}return}
+ if(e.target.id==='frmLogin'){const m=S.marineros[$('lgSel').value];if(!m){toast('Elige tu nombre');return}if(!m.clave){toast('No tienes clave asignada. Pídesela al administrador.');return}if(String($('lgPin').value).trim()!==String(m.clave).trim()){toast('Clave incorrecta');$('lgPin').value='';return}ses={id:$('lgSel').value,t:stamp()};try{localStorage.setItem('cl_ses',JSON.stringify(ses))}catch{}$('lgPin').value='';location.hash='#recibir';route();toast('Bienvenido, '+m.nombre);return}if(e.target.id==='frm')submitForm(e.target);
+ if(e.target.id==='frmTipo'){const v=$('nTipo').value.trim().toUpperCase();if(!v)return;if(tiposList().includes(v)){toast('Ese tipo ya existe');return}if(await save('config','tipos',{lista:[...tiposList(),v]})){$('nTipo').value='';toast('Tipo agregado')}}});
+function rTipos(){const L=tiposList(),G=list('guias'),cnt=t=>G.filter(g=>(g.lineas||[]).some(l=>l.tipo===t)).length;
+ $('tBody').innerHTML=`<ul class="tlist">${L.map(t=>`<li><span><b>${esc(t)}</b> <span class="mut">· ${pl(cnt(t),'guía','guías')}</span></span><button type="button" class="del" data-act="rmtipo" data-t="${esc(t)}"${readOnly?' disabled':''}>Quitar</button></li>`).join('')}</ul>${TIPOSDB?'':'<p class="note">Lista inicial. Al agregar o quitar un tipo se guarda tu propia lista.</p>'}<p class="note">Quitar un tipo no cambia las guías que ya lo usan.</p>`}
+document.addEventListener('change',e=>{if(e.target.id==='f_marineroId'&&$('f_lanchaId')&&!$('f_lanchaId').value){const l=S.marineros[e.target.value]?.lanchaId;if(l&&S.lanchas[l])$('f_lanchaId').value=l}const ph=e.target.dataset?.ph;if(ph&&e.target.files[0]){const im=$('pv_'+ph);im.src=URL.createObjectURL(e.target.files[0]);im.hidden=false;$('pb_'+ph).textContent='Cambiar foto'}if(e.target.id==='up'){upload([...e.target.files]);e.target.value=''}if(e.target.id==='f_viajeId'&&e.target.value&&$('f_lanchaId'))$('f_lanchaId').value=S.viajes[e.target.value]?.lanchaId||$('f_lanchaId').value});
+$('bNew').onclick=()=>openForm('guias');
+$('bCsv').onclick=()=>exportCsv(`guias-${today()}.csv`,[gHead,...filtG().map(gRow)]);
+for(const i of ['fQ','fProv','fLan','fEst','fDes','fHas'])$(i).addEventListener('input',rGuias);
+setTimeout(()=>document.body.classList.remove('boot'),8000);
+for(const i of ['fVEst','fVLan'])$(i).addEventListener('input',rViajes);
+$('fPer').addEventListener('input',rPanel);
+for(const i of ['rLan','rPer'])$(i).addEventListener('input',rReporte);
+for(const i of ['eLan','ePer'])$(i).addEventListener('input',rEntregas);
+$('lMes').addEventListener('input',()=>{$('lDes').value='';$('lHas').value='';rLanchas()});
+for(const i of ['lDes','lHas'])$(i).addEventListener('input',rLanchas);
+$('lTodo').addEventListener('click',()=>{$('lMes').value='';$('lDes').value='';$('lHas').value='';rLanchas()});
+$('bOut').onclick=()=>{ses=null;admSes=null;try{localStorage.removeItem('cl_ses');localStorage.removeItem('cl_adm')}catch{}close();location.hash='';if(owner){fbLogout();return}setRole()};
+$('tabMar').onclick=()=>{$('frmLogin').hidden=false;$('frmAdm').hidden=true;$('tabMar').classList.add('pri');$('tabAdm').classList.remove('pri')};
+$('tabAdm').onclick=()=>{$('frmLogin').hidden=true;$('frmAdm').hidden=false;$('tabAdm').classList.add('pri');$('tabMar').classList.remove('pri');$('adNote').textContent=''};
+addEventListener('hashchange',route);
+
+/* ---------- conservar lo escrito al actualizar ---------- */
+const FIL=['lMes','lDes','lHas','csNum','ePer','acUser','adUser','rPer','nTipo','fQ','fProv','fLan','fEst','fDes','fHas','fVEst','fVLan','fPer'];
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>{const f=dlg.open&&$('frm');return {fil:Object.fromEntries(FIL.map(i=>[i,$(i).value])),form:f?{k:f.dataset.kind,id:f.dataset.id,v:readForm(f)}:null,det:openDetail}});
+function boot(d){
+ restore=d||{};
+ for(const [i,v] of Object.entries(restore.fil||{})){const e=$(i);if(e){if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===v)){const o=new Option(v,v);e.add(o)}e.value=v}}
+ route();
+}
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+function afterLoad(){
+ if(ready)return;ready=true;waiting=false;status('');setRole();
+ const r=restore;restore=null;
+ if(r?.form){openForm(r.form.k,r.form.id||null,r.form.v)}
+ else if(r?.det){r.det.k==='guias'?openGuia(r.det.id):openViaje(r.det.id)}
+}
+
+/* ---------- datos ---------- */
+(async()=>{
+ const use=self.claude?.use;
+ waiting=false;
+ if(!use){document.body.classList.remove('boot');status('No se pudo conectar con Firebase. Revisa firebase-config.js y tu conexión.');return}
+ const tm=setTimeout(()=>{if(!ready)status('Aún no se pueden leer los datos. Revisa tu conexión; seguimos intentando.')},10000);
+ const usr=await use('user').catch(()=>null);owner=!!(await usr?.isOwner());
+ document.body.classList.remove('boot');setRole();
+ [db,assets,dl]=await Promise.all([use('db'),use('assets').catch(()=>null),use('downloads').catch(()=>null)]);
+ if(!db){clearTimeout(tm);status('No se pudo iniciar sesión en Firebase. Revisa que el acceso Anónimo esté activado en Authentication.');readOnly=true;waiting=false;render();return}
+ db.doc('config/consecutivo').onSnapshot(sn=>{CONS=sn.exists?sn.data():null;render()},()=>{});
+ admLoaded=true;
+ db.doc('config/tipos').onSnapshot(sn=>{TIPOSDB=sn.exists&&Array.isArray(sn.data().lista)?sn.data().lista:null;render()},()=>{});
+ for(const c of COLS){
+  db.collection(c).onSnapshot(snap=>{
+   const o={};for(const d of snap.docs)o[d.id]=d.data();S[c]=o;
+   if(!snap.metadata.fromCache)loaded[c]=1;
+   if(COLS.every(x=>loaded[x])){clearTimeout(tm);afterLoad()}
+   render();
+  },e=>{clearTimeout(tm);waiting=false;render();status(e?.code==='revoked'?'Se perdió el acceso a los datos.':'No se pudieron leer los datos ('+(e?.code||'error')+').')});
+ }
+})();
+}
+</script>
+</body>
+</html>
